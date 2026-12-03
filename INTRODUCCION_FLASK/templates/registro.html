@@ -25,13 +25,13 @@
 
             <form action="/registro" method="POST" class="flex flex-col gap-3">
 
-               
+                
                 <div>
                     <label class="label font-semibold py-1">Nombre(s):</label>
                     <input type="text" name="nombre" placeholder="Tu nombre" required class="input input-bordered w-full">
                 </div>
 
-               
+            
                 <div>
                     <label class="label font-semibold py-1">Apellido Paterno:</label>
                     <input type="text" name="apellido_p" placeholder="Primer apellido" required class="input input-bordered w-full">
@@ -59,11 +59,12 @@
                 <div>
                     <label for="id_rol" class="label font-semibold py-1">Tipo de usuario:</label>
                     <select name="id_rol" id="id_rol" required class="select select-bordered w-full">
-                        <option value="1">Administrador</option>
-                        <option value="2">Usuario X</option>
+                        {% for rol in listRoles %}
+                        <option value="{{ rol[0] }}">{{ rol[1] | capitalize }}</option>
+                        {% endfor %}
                     </select>
                 </div>
-
+                
                 
                 <button type="submit" class="btn btn-primary w-full mt-3">Registrarse</button>
 

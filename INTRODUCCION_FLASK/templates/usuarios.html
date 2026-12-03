@@ -1,29 +1,151 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel Usuario</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-</head>
-<body class="p-8">
+<!-- HEREDAR LA PLANTILLA -->
+{% extends 'nav_footer.html' %}
 
+{% block title %}
+Panel de Usuario - Calificaciones
+{% endblock %}
 
+{% block navbar_title %}
+PANEL DE USUARIO
+{% endblock %}
 
-    <!-- es la tarjeta blanca con sombra -->
-    <div class="card w-full max-w-sm bg-base-100 shadow-xl border border-base-300">
+<!-- CONTENIDO DE LA PLANTILLA -->
+{% block content %}
 
-        <!-- cuerpo de la tarjeta -->
-        <div class="card-body">
-    <h1 class="text-3xl font-bold">Panel de Usuario</h1>
-    <p class="text-lg mt-2">Bienvenido, <strong>{{ nombre }}</strong></p>
-    <br>
-    <a href="/logout" class="btn btn-error btn-sm">Cerrar sesión</a>
+<div class="p-8 min-h-screen bg-base-200">
+    <div class="max-w-5xl mx-auto">
 
-
+        <!-- Encabezado de bienvenida -->
+        <div class="flex w-full flex-col sm:flex-row justify-between items-center mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-base-content">Gestión de Calificaciones</h2>
+                <p class="text-sm text-gray-500">Bienvenido, <strong>{{ nombre }}</strong></p>
+            </div>
         </div>
+
+        <!-- Mensajes flash -->
+        {% with mensajes = get_flashed_messages() %}
+            {% if mensajes %}
+                {% for msj in mensajes %}
+                <div role="alert" class="alert alert-success mb-4 shadow-md">
+                    <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11.917 9.724 16.5 19 7.5" />
+                    </svg>
+                    <span>{{ msj }}</span>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Formulario para agregar calificación -->
+        <div class="card bg-base-100 shadow-xl border border-base-300 mb-6">
+            <div class="card-body">
+                <h3 class="font-bold text-lg mb-2">Registrar Nueva Calificación</h3>
+                <form action="{{ url_for('guardar_calificacion') }}" method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                    <input type="text" name="txtMatricula" placeholder="Matrícula"
+                        class="input input-bordered w-full" required>
+                    <input type="text" name="txtNombre" placeholder="Nombre del alumno"
+                        class="input input-bordered w-full" required>
+                    <input type="text" name="txtMateria" placeholder="Materia"
+                        class="input input-bordered w-full" required>
+                    <input type="number" step="0.1" name="txtCalificacion" placeholder="Calificación"
+                        class="input input-bordered w-full" required>
+                    <button type="submit" class="btn btn-primary w-full">Guardar</button>
+                </form>
+            </div>
         </div>
-        
-</body>
-</html>
+
+        <!-- Tabla de Calificaciones -->
+        <div class="card bg-base-100 shadow-xl border border-base-300">
+            <div class="card-body p-0">
+                <div class="overflow-x-auto">
+                    <table class="table table-zebra w-full">
+                        <thead>
+                            <tr class="bg-base-200 text-base font-semibold">
+                                <th>ID</th>
+                                <th>Matrícula</th>
+                                <th>Nombre</th>
+                                <th>Materia</th>
+                                <th>Calificación</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cal in listCalificaciones %}
+                            <tr>
+                                <td>{{ cal[0] }}</td>
+                                <td>{{ cal[1] }}</td>
+                                <td>{{ cal[2] }}</td>
+                                <td>{{ cal[3] }}</td>
+                                <td>
+                                    <span class="badge badge-primary badge-outline font-semibold">{{ cal[4] }}</span>
+                                </td>
+                                <td class="flex gap-2">
+                                    <button type="button" class="btn btn-xs btn-warning"
+                                        onclick="abrirModalEditarCal('{{ cal[0] }}', '{{ cal[1] }}', '{{ cal[2] }}', '{{ cal[3] }}', '{{ cal[4] }}')">
+                                        Editar
+                                    </button>
+                                    <form action="{{ url_for('eliminar_calificacion', id=cal[0]) }}" method="POST"
+                                        onsubmit="return confirm('¿Estás seguro de eliminar esta calificación?')">
+                                        <input type="hidden" name="txtNombre" value="{{ cal[2] }}">
+                                        <button type="submit" class="btn btn-xs btn-error">Eliminar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-6 text-gray-500 font-semibold">
+                                    No hay calificaciones registradas
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Modal para editar calificación -->
+<dialog id="modal_editar_cal" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg mb-4">Editar Calificación</h3>
+        <form id="form_editar_cal" action="" method="POST" class="flex flex-col gap-3">
+            <div>
+                <label class="label font-semibold py-1">Matrícula:</label>
+                <input type="text" id="edit_matricula" name="txtMatricula" required class="input input-bordered w-full">
+            </div>
+            <div>
+                <label class="label font-semibold py-1">Nombre:</label>
+                <input type="text" id="edit_nombre" name="txtNombre" required class="input input-bordered w-full">
+            </div>
+            <div>
+                <label class="label font-semibold py-1">Materia:</label>
+                <input type="text" id="edit_materia" name="txtMateria" required class="input input-bordered w-full">
+            </div>
+            <div>
+                <label class="label font-semibold py-1">Calificación:</label>
+                <input type="number" step="0.1" id="edit_calificacion" name="txtCalificacion" required class="input input-bordered w-full">
+            </div>
+            <div class="modal-action mt-4">
+                <button type="submit" class="btn btn-warning">Actualizar</button>
+                <button type="button" class="btn" onclick="modal_editar_cal.close()">Cerrar</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<script>
+    function abrirModalEditarCal(id, matricula, nombre, materia, calificacion) {
+        document.getElementById('form_editar_cal').action = '/calificaciones/actualizar/' + id;
+        document.getElementById('edit_matricula').value = matricula;
+        document.getElementById('edit_nombre').value = nombre;
+        document.getElementById('edit_materia').value = materia;
+        document.getElementById('edit_calificacion').value = calificacion;
+        document.getElementById('modal_editar_cal').showModal();
+    }
+</script>
+
+{% endblock %}

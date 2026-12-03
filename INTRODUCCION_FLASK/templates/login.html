@@ -19,6 +19,16 @@
         <div class="card-body">
             <h1 class="card-title text-2xl font-bold justify-center mb-4">Iniciar Sesión</h1>
 
+            {% with mensajes = get_flashed_messages() %}
+                {% if mensajes %}
+                    {% for msj in mensajes %}
+                        <div role="alert" class="alert alert-success mb-3 text-sm">
+                            <span>{{ msj }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
             {% if error %}
                 <p style="color: red; font-weight: bold; text-align: center;">{{ error }}</p>
             {% endif %}
@@ -33,7 +43,10 @@
                 <button type="submit" class="btn btn-primary w-full">Entrar</button>
             </form>
 
-            <p class="text-center text-sm mt-4">
+            <p class="text-center text-sm mt-3">
+                <a href="{{ url_for('recuperar') }}" class="link link-secondary">¿Olvidaste tu contraseña?</a>
+            </p>
+            <p class="text-center text-sm mt-2">
                 ¿No tienes una cuenta? <a href="/registro" class="link link-primary">Regístrate aquí</a>
             </p>
         </div>

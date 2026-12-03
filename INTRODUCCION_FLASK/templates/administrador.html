@@ -1,26 +1,159 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Administrador</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-</head>
-<body class="p-8">
+<!-- HEREDAR LA PLANTILLA -->
+{% extends 'nav_footer.html' %}
 
-    <!-- es la tarjeta blanca con sombra -->
-    <div class="card w-full max-w-sm bg-base-100 shadow-xl border border-base-300">
+{% block title %}
+Panel de administrador
+{% endblock %}
 
-        <!-- cuerpo de la tarjeta -->
-        <div class="card-body">
+<!-- CONTENIDO DE LA PLANTILLA -->
+{% block content %}
 
-    <h1 class="text-3xl font-bold">Administrador</h1>
-    <p class="text-lg mt-2">Bienvenido, <strong>{{ nombre }}</strong></p>
-    <br>
-    <a href="/logout" class="btn btn-error btn-sm">Cerrar sesión</a>
+<div class="p-8 min-h-screen bg-base-200">
+    <!-- Mensajes flash -->
+    {% with mesajes = get_flashed_messages() %}
+    {% if mesajes %}
+    {% for mesaje in mesajes %}
+    <div role="alert" class="alert alert-success mb-4 shadow-md">
+        <svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+            width="24" height="24" fill="none" viewBox="0 0 24 24">
+            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 5.365V3m0 2.365a5.338 5.338 0 0 1 5.133 5.368v1.8c0 2.386 1.867 2.982 1.867 4.175 0 .593 0 1.193-.538 1.193H5.538c-.538 0-.538-.6-.538-1.193 0-1.193 1.867-1.789 1.867-4.175v-1.8A5.338 5.338 0 0 1 12 5.365Zm-8.134 5.368a8.458 8.458 0 0 1 2.252-5.714m14.016 5.714a8.458 8.458 0 0 0-2.252-5.714M8.54 17.901a3.48 3.48 0 0 0 6.92 0H8.54Z" />
+        </svg>
+        <span>{{ mesaje }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
 
+    <!-- Modal para registrar usuario -->
+    <dialog id="my_modal_1" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg mb-4">Registrar Nuevo Usuario</h3>
+            <form action="/registro" method="POST" class="flex flex-col gap-3">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="label font-semibold py-1">Nombre(s):</label>
+                        <input type="text" name="nombre" placeholder="Tu nombre" required
+                            class="input input-bordered w-full">
+                    </div>
+                    <div>
+                        <label class="label font-semibold py-1">Apellido Paterno:</label>
+                        <input type="text" name="apellido_p" placeholder="Primer apellido" required
+                            class="input input-bordered w-full">
+                    </div>
+                    <div>
+                        <label class="label font-semibold py-1">Apellido Materno:</label>
+                        <input type="text" name="apellido_m" placeholder="Segundo apellido" required
+                            class="input input-bordered w-full">
+                    </div>
+                    <div>
+                        <label class="label font-semibold py-1">Correo Electrónico:</label>
+                        <input type="email" name="correo" placeholder="correo@ejemplo.com" required
+                            class="input input-bordered w-full">
+                    </div>
+                    <div>
+                        <label class="label font-semibold py-1">Contraseña:</label>
+                        <input type="password" name="password_hash" placeholder="••••••••" required
+                            class="input input-bordered w-full">
+                    </div>
+                    <div>
+                        <label for="id_rol" class="label font-semibold py-1">Tipo de usuario:</label>
+                        <select name="id_rol" id="id_rol" required class="select select-bordered w-full">
+                            {% for rol in listRoles %}
+                            <option value="{{ rol[0] }}">{{ rol[1] | capitalize }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                    <div class="modal-action mt-4">
+                        <button type="submit" class="btn btn-primary">Registrar</button>
+                        <button type="button" class="btn" onclick="my_modal_1.close()">Cerrar</button>
+                    </div>
+                </form>
+            </div>
+        </dialog>
+
+    <!-- Modal para editar contraseña -->
+    <dialog id="modal_editar" class="modal">
+        <div class="modal-box">
+            <h3 class="font-bold text-lg mb-2">Cambiar Contraseña</h3>
+            <p class="text-sm text-gray-500 mb-4">Usuario: <strong id="editar_nombre_usuario"></strong></p>
+            <form id="form_editar" action="" method="POST" class="flex flex-col gap-3">
+                <div>
+                    <label class="label font-semibold py-1">Nueva Contraseña:</label>
+                    <input type="password" name="password_hash" placeholder="••••••••" required
+                        class="input input-bordered w-full">
+                </div>
+                <div class="modal-action mt-4">
+                    <button type="submit" class="btn btn-warning">Guardar</button>
+                    <button type="button" class="btn" onclick="modal_editar.close()">Cerrar</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- Barra superior con título y botón de registro -->
+    <div class="flex w-full flex-col sm:flex-row justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-base-content">Usuarios Registrados</h2>
+        <button class="btn btn-primary" onclick="my_modal_1.showModal()">+ Registrar usuario</button>
+    </div>
+
+    <!-- Tarjeta de la Tabla -->
+    <div class="card bg-base-100 shadow-xl border border-base-300">
+        <div class="card-body p-0">
+            <div class="overflow-x-auto">
+                <table class="table table-zebra w-full">
+                    <thead>
+                        <tr class="bg-base-200 text-base font-semibold">
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Apellido Paterno</th>
+                            <th>Apellido Materno</th>
+                            <th>Correo</th>
+                            <th>Rol</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for usuario in listUsers %}
+                        <tr>
+                            <td>{{ usuario[0] }}</td>
+                            <td>{{ usuario[1] }}</td>
+                            <td>{{ usuario[2] }}</td>
+                            <td>{{ usuario[3] }}</td>
+                            <td>{{ usuario[4] }}</td>
+                            <td>
+                                <span class="badge badge-primary badge-outline">{{ usuario[5] }}</span>
+                            </td>
+                            <td class="flex gap-2">
+                                <button type="button" class="btn btn-xs btn-warning"
+                                    onclick="abrirModalEditar('{{ usuario[0] }}', '{{ usuario[1] }}')">Editar</button>
+                                <form action="{{ url_for('eliminar_usuario', id=usuario[0]) }}" method="POST">
+                                    <button type="submit" class="btn btn-xs btn-error">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-6 text-gray-500 font-semibold">
+                                No hay usuarios registrados
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
-</div>
-</body>
-</html>
+
+<script>
+    function abrirModalEditar(id, nombre) {
+        document.getElementById('form_editar').action = '/editar_password/' + id;
+        document.getElementById('editar_nombre_usuario').textContent = nombre;
+        document.getElementById('modal_editar').showModal();
+    }
+</script>
+
+{% endblock %}
